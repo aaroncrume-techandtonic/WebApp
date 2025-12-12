@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tech & Tonic: Cosmic Science</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM (18.2.0 - Stable) -->
+    <script crossorigin src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Lucide Icons (0.263.1 - Known stable UMD) -->
+    <script src="https://unpkg.com/lucide-react@0.263.1/dist/umd/lucide-react.min.js"></script>
+
+    <!-- Custom Tailwind Config -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    animation: {
+                        'blob': 'blob 7s infinite',
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'shimmer': 'shimmer 2s linear infinite',
+                        'fadeIn': 'fadeIn 0.5s ease-out forwards',
+                        'slideUp': 'slideUp 0.5s ease-out forwards',
+                    },
+                    keyframes: {
+                        blob: {
+                            '0%': { transform: 'translate(0px, 0px) scale(1)' },
+                            '33%': { transform: 'translate(30px, -50px) scale(1.1)' },
+                            '66%': { transform: 'translate(-20px, 20px) scale(0.9)' },
+                            '100%': { transform: 'translate(0px, 0px) scale(1)' },
+                        },
+                        shimmer: {
+                            '0%': { transform: 'translateX(-100%)' },
+                            '100%': { transform: 'translateX(100%)' },
+                        },
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        slideUp: {
+                            '0%': { opacity: '0', transform: 'translateY(20px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body { background-color: #0f172a; color: #f1f5f9; }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        // --- SAFE ICON LOADING ---
+        // Prevents white screen crashes if Lucide fails to load or an icon is missing
+        const Lucide = window.lucideReact || {};
+        
+        // List of icons used in the app
+        const usedIcons = [
+            'Sparkles', 'Moon', 'Sun', 'Wind', 'Droplets', 'Flame', 'Mountain', 'Activity', 
+            'Brain', 'Shield', 'ChevronRight', 'RefreshCw', 'Heart', 'Briefcase', 
+            'Users', 'Zap', 'Atom', 'Leaf', 'Calendar', 'Quote', 'Share2', 'Copy', 
+            'Check', 'Clock', 'Globe', 'Mail', 'X', 'Facebook', 'Instagram', 'Hash'
+        ];
+
+        const Icons = {};
+        
+        // Populate Icons object with real components or safe fallbacks
+        usedIcons.forEach(name => {
+            Icons[name] = Lucide[name] || ((props) => (
+                <span {...props} style={{ display: 'inline-block', width: '1em', height: '1em', background: 'rgba(255,255,255,0.1)', borderRadius: '4px' }}></span>
+            ));
+        });
+
+        // Destructure for easy usage
+        const { 
+            Sparkles, Moon, Sun, Wind, Droplets, Flame, Mountain, Activity, 
+            Brain, Shield, ChevronRight, RefreshCw, Heart, Briefcase, 
+            Users, Zap, Atom, Leaf, Calendar, Quote, Share2, Copy, 
+            Check, Clock, Globe, Mail, X, Facebook, Instagram, Hash 
+        } = Icons;
+
+        // --- Data Constants ---
+        const ZODIAC_DATA = {
+            Aries: {
+                sign: 'Aries', element: 'Fire', ruler: 'Mars', archetype: 'The Warrior', bodyPart: 'Head & Adrenals',
+                myth: 'Ares/Mars',
+                loreText: [
+                    "You embody the spark of the Golden Ram. Mythologically, you are the vanguard, the first breath of spring that breaks the winter ice.",
+                    "Like the ancient ram of the Argonauts, your spirit is coated in golden fleece—a prize sought by many but tamed by few.",
+                    "You carry the torch of Ares. Where others see a wall, you see a door waiting to be kicked down."
+                ],
+                scienceText: [
+                    "Your physiology is primed for 'fight or flight.' Mars rules the sympathetic nervous system, giving you rapid access to kinetic energy.",
+                    "Biologically, your adrenal glands are more reactive than other signs. You process stress by moving forward, not sitting still.",
+                    "Your neural pathways are optimized for rapid decision-making. Hesitation physically drains you; action fuels you."
+                ],
+                influences: [
+                    { planet: "Mars", aspect: "Trine Pluto", effect: "Heightened regenerative ability and willpower." },
+                    { planet: "Sun", aspect: "in 9th House", effect: "Urge for expansion and philosophical debate." }
+                ]
+            },
+            Taurus: {
+                sign: 'Taurus', element: 'Earth', ruler: 'Venus', archetype: 'The Builder', bodyPart: 'Throat & Vagus Nerve',
+                myth: 'The Bull of Heaven',
+                loreText: [
+                    "You are the anchor of the zodiac. Like the mythic Bull, you represent the fertility of the earth and the immovable object.",
+                    "You are the keeper of the Sacred Garden. While others hunt, you cultivate, turning raw wilderness into structured beauty.",
+                    "In ancient rites, the Bull upheld the world. You are the foundational stone upon which castles are built."
+                ],
+                scienceText: [
+                    "You are governed by the parasympathetic nervous system (rest and digest). Your power comes from 'grounding'—stabilizing cortisol through physical touch.",
+                    "Your vagus nerve tone is central to your health. Auditory calmness and slow chewing actually regulate your heart rate.",
+                    "You thrive on circadian regularity. Disrupted sleep cycles affect your cognitive function more severely than other signs."
+                ],
+                influences: [
+                    { planet: "Moon", aspect: "Conjunct Uranus", effect: "Sudden flashes of insight disruption to sleep cycles." },
+                    { planet: "Venus", aspect: "in Capricorn", effect: "Desire for structural security and tangible results." }
+                ]
+            },
+            Gemini: {
+                sign: 'Gemini', element: 'Air', ruler: 'Mercury', archetype: 'The Messenger', bodyPart: 'Lungs & Hands',
+                myth: 'Castor & Pollux',
+                loreText: ["You live between worlds. Like the twin stars Castor and Pollux, one of you is mortal, the other divine.", "You are the Weaver of Tales. Like Hermes, you fly between the gods and mortals.", "Your duality is your strength. You see the prism, not just the light."],
+                scienceText: ["Your brain has a higher density of synaptic connections in speech centers.", "Your respiratory rhythm is directly linked to your mental state.", "You process information faster than any other sign."],
+                influences: [{ planet: "Mercury", aspect: "Opposite Jupiter", effect: "Mental overstimulation." }, { planet: "Sun", aspect: "in 7th House", effect: "Focus shifts intensely to one-on-one dynamics." }]
+            },
+            Cancer: {
+                sign: 'Cancer', element: 'Water', ruler: 'Moon', archetype: 'The Mother', bodyPart: 'Stomach',
+                myth: 'The Crab',
+                loreText: ["You carry your home on your back. In lore, the Crab was placed in the stars for its loyalty.", "You are the Tidal Force. Just as the moon pulls the oceans, you pull emotions.", "Like the ancient guardians of the hearth, you hold the sacred fire."],
+                scienceText: ["Your gut-brain axis is highly sensitive. Emotional stress manifests immediately as digestive disruption.", "Your limbic system is tuned to detect micro-expressions.", "Oxytocin release is your primary stabilizer."],
+                influences: [{ planet: "Moon", aspect: "Waxing Gibbous", effect: "Height of intuitive power." }]
+            },
+            Leo: {
+                sign: 'Leo', element: 'Fire', ruler: 'Sun', archetype: 'The Monarch', bodyPart: 'Heart',
+                myth: 'Nemean Lion',
+                loreText: ["You wear the impenetrable hide of the Nemean Lion. You are the solar center.", "You are the Crowned One. You are the protagonist of your own epic.", "Like Apollo driving the sun chariot, you have a duty to shine."],
+                scienceText: ["You rule the cardiovascular system. Vitality is linked to purpose.", "Your posture dictates your psychology. Standing tall boosts serotonin.", "You run on solar power. Lack of sunlight affects you drastically."],
+                influences: [{ planet: "Sun", aspect: "Trine Mars", effect: "Surge of vitality." }]
+            },
+            Virgo: {
+                sign: 'Virgo', element: 'Earth', ruler: 'Mercury', archetype: 'The Healer', bodyPart: 'Digestion',
+                myth: 'Astraea',
+                loreText: ["You are the last immortal to leave Earth. Astraea represents purity.", "You are the Alchemist of the Earth. You refine raw materials into medicine.", "Like the Harvest Maiden, you understand cycles of preparation."],
+                scienceText: ["Your nervous system is a high-resolution scanner.", "Your enteric nervous system is your compass.", "You thrive on ritual. Predictable routines lower baseline cortisol."],
+                influences: [{ planet: "Mercury", aspect: "Conjunct Saturn", effect: "Critical thinking is sharp." }]
+            },
+            Libra: {
+                sign: 'Libra', element: 'Air', ruler: 'Venus', archetype: 'The Diplomat', bodyPart: 'Kidneys',
+                myth: 'The Scales',
+                loreText: ["You hold the Scales of Justice. You represent an ideal.", "You are the Architect of Harmony. Like Aphrodite, you bring beauty.", "You stand at the crossroads of 'Me' and 'We'."],
+                scienceText: ["Your homeostasis relies on social harmonization.", "Your kidneys filter toxins; metaphorically, you filter social toxicity.", "Visual symmetry calms your nervous system."],
+                influences: [{ planet: "Venus", aspect: "Square Pluto", effect: "Intensity in relationships." }]
+            },
+            Scorpio: {
+                sign: 'Scorpio', element: 'Water', ruler: 'Pluto', archetype: 'The Alchemist', bodyPart: 'Reproductive',
+                myth: 'The Scorpion',
+                loreText: ["You are the agent of transformation. Like the Phoenix, you rise from ashes.", "You are the Guardian of the Underworld.", "Like the Scorpion that humbled Orion, your sting is precision."],
+                scienceText: ["You have a high threshold for intensity. Physiology built for regeneration.", "Your body regenerates best in solitude.", "You run on adrenaline and endorphins."],
+                influences: [{ planet: "Pluto", aspect: "Sextile Neptune", effect: "Deep subconscious purging." }]
+            },
+            Sagittarius: {
+                sign: 'Sagittarius', element: 'Fire', ruler: 'Jupiter', archetype: 'The Explorer', bodyPart: 'Hips/Liver',
+                myth: 'Chiron',
+                loreText: ["You are the Centaur—half beast, half philosopher.", "You are the Eternal Student. Like Chiron, you bridge gaps.", "Your myth is the Odyssey."],
+                scienceText: ["Your body is designed for locomotion. Stagnation is toxic.", "Your liver works hard; you need bitter foods and hydration.", "Novelty is your nutrient."],
+                influences: [{ planet: "Jupiter", aspect: "Retrograde", effect: "Internalization of beliefs." }]
+            },
+            Capricorn: {
+                sign: 'Capricorn', element: 'Earth', ruler: 'Saturn', archetype: 'The Architect', bodyPart: 'Bones/Skin',
+                myth: 'The Sea-Goat',
+                loreText: ["You are the Sea-Goat, capable of scaling peaks and swimming oceans.", "You are the Timekeeper. Ruled by Saturn.", "Your myth is the Mountain."],
+                scienceText: ["You rule the skeletal system. Psyche strengthens under responsibility.", "Your skin is your boundary.", "You have high endurance."],
+                influences: [{ planet: "Saturn", aspect: "Trine Moon", effect: "Emotional stability via discipline." }]
+            },
+            Aquarius: {
+                sign: 'Aquarius', element: 'Air', ruler: 'Uranus', archetype: 'The Innovator', bodyPart: 'Circulatory',
+                myth: 'Prometheus',
+                loreText: ["You are Prometheus, the titan who stole fire.", "You are the Water Bearer, pouring wisdom.", "Your myth is the Star Card."],
+                scienceText: ["Your nervous system is 'electric.' Prone to sudden insight.", "You rule circulation. Movement is critical.", "Your brain creates novel connections."],
+                influences: [{ planet: "Uranus", aspect: "Conjunct Moon", effect: "Emotional unpredictability." }]
+            },
+            Pisces: {
+                sign: 'Pisces', element: 'Water', ruler: 'Neptune', archetype: 'The Mystic', bodyPart: 'Lymphatics',
+                myth: 'The Fish',
+                loreText: ["You are the two fish tied by a cord—spirit and body.", "You are the Dreamer. Like Neptune, you dissolve boundaries.", "Your myth is the Return to Source."],
+                scienceText: ["Your boundaries are permeable. You physically 'feel' others.", "You are highly sensitive to substances.", "Your feet are your roots."],
+                influences: [{ planet: "Neptune", aspect: "Conjunct Sun", effect: "Dissolution of ego." }]
+            }
+        };
+
+        const TOOLS_BY_ELEMENT = {
+            Fire: { name: "The Kinetic Release", description: "Do 30 seconds of intense movement (jumping jacks) followed by 1 minute of stillness.", science: "Burns off excess cortisol accumulated from 'fight or flight' impulses." },
+            Earth: { name: "The Gravity Anchor", description: "Sit in a chair. Press heels into the floor. Squeeze large muscle groups for 5s, release for 5s.", science: "Isometric contraction triggers the parasympathetic 'rest and digest' response." },
+            Air: { name: "The Box Breath", description: "Inhale 4s, Hold 4s, Exhale 4s, Hold 4s. Visualize a square.", science: "Regulates CO2 levels in the blood, calming the 'racing mind' anxiety loop." },
+            Water: { name: "The Hydro-Visualization", description: "Imagine yourself submerged in warm water. Sounds are muffled. You are weightless.", science: "Lowers heart rate by triggering the mammalian dive reflex association." }
+        };
+
+        // --- Helpers ---
+        function getZodiacSign(day, month) {
+            if ((month === 1 && day >= 20) || (month === 2 && day <= 18)) return "Aquarius";
+            if ((month === 2 && day >= 19) || (month === 3 && day <= 20)) return "Pisces";
+            if ((month === 3 && day >= 21) || (month === 4 && day <= 19)) return "Aries";
+            if ((month === 4 && day >= 20) || (month === 5 && day <= 20)) return "Taurus";
+            if ((month === 5 && day >= 21) || (month === 6 && day <= 20)) return "Gemini";
+            if ((month === 6 && day >= 21) || (month === 7 && day <= 22)) return "Cancer";
+            if ((month === 7 && day >= 23) || (month === 8 && day <= 22)) return "Leo";
+            if ((month === 8 && day >= 23) || (month === 9 && day <= 22)) return "Virgo";
+            if ((month === 9 && day >= 23) || (month === 10 && day <= 22)) return "Libra";
+            if ((month === 10 && day >= 23) || (month === 11 && day <= 21)) return "Scorpio";
+            if ((month === 11 && day >= 22) || (month === 12 && day <= 21)) return "Sagittarius";
+            return "Capricorn";
+        }
+
+        const getRandom = (arr, seed) => {
+            if (!arr || arr.length === 0) return "";
+            return arr[seed % arr.length];
+        };
+
+        function getSignIcon(sign) {
+            const icons = { Aries: '♈', Taurus: '♉', Gemini: '♊', Cancer: '♋', Leo: '♌', Virgo: '♍', Libra: '♎', Scorpio: '♏', Sagittarius: '♐', Capricorn: '♑', Aquarius: '♒', Pisces: '♓' };
+            return icons[sign] || '?';
+        }
+
+        function getElementIcon(element, className) {
+            switch (element) {
+                case 'Fire': return <Flame className={className} />;
+                case 'Earth': return <Mountain className={className} />;
+                case 'Air': return <Wind className={className} />;
+                case 'Water': return <Droplets className={className} />;
+                default: return <Sparkles className={className} />;
+            }
+        }
+
+        // --- Simple Icon Components for Share Buttons (Pure SVG - Safety Fallback) ---
+        const CloudIcon = ({size}) => React.createElement('svg', {
+            width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round"
+        }, React.createElement('path', { d: "M17.5 19c0-1.7-1.3-3-3-3h-11c-1.7 0-3 1.3-3 3 .4 0 .7-.3 1-1 1.7 0 3-1.3 3-3 0-.4-.1-.7-.2-1-.8-2.3.9-4 3.2-4 2.3 0 3.7 1.8 3.7 4 0 .3 0 .7-.2 1 1.2.3 2.5 1.6 2.5 3 0 .7.3 1 1 1z" }));
+
+        // --- Sub-Components ---
+
+        function Onboarding({ userData, setUserData, onGenerate }) {
+            const handleReveal = () => {
+                const m = parseInt(userData.birthMonth);
+                const d = parseInt(userData.birthDay);
+                if (!m || !d) return; 
+                const sign = getZodiacSign(d, m);
+                setUserData({ ...userData, sign });
+                onGenerate();
+            };
+
+            return (
+                <div className="flex-1 flex flex-col justify-center animate-fadeIn">
+                    <div className="text-center mb-8">
+                        <div className="relative inline-block mb-4 group cursor-pointer">
+                            <div className="absolute inset-0 bg-teal-500 rounded-full blur-xl opacity-20 group-hover:opacity-40 transition-opacity duration-500"></div>
+                            <div className="relative bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700/50 p-5 rounded-2xl shadow-2xl transform transition-transform group-hover:scale-105">
+                                <div className="relative">
+                                    <Atom className="w-16 h-16 text-blue-400" strokeWidth={1.5} />
+                                    <div className="absolute -bottom-1 -right-1 bg-slate-900 rounded-full p-1 border border-slate-700 shadow-sm">
+                                        <Leaf className="w-8 h-8 text-emerald-400 fill-emerald-400/20" strokeWidth={2} />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <h1 className="text-5xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 via-teal-300 to-green-400 mb-2 tracking-tight">Tech & Tonic</h1>
+                        <h2 className="text-2xl font-light text-slate-300 tracking-widest uppercase opacity-80">Cosmic Science</h2>
+                    </div>
+
+                    <div className="bg-slate-800/50 backdrop-blur-xl border border-white/10 rounded-3xl p-8 shadow-2xl space-y-6">
+                        <div>
+                            <label className="block text-sm font-medium text-slate-300 mb-2 ml-1">Your Name</label>
+                            <input type="text" value={userData.name} onChange={(e) => setUserData({...userData, name: e.target.value})} placeholder="Enter your name" className="w-full bg-slate-900/50 border border-slate-700 rounded-xl px-4 py-3 text-white focus:ring-2 focus:ring-teal-500 focus:outline-none transition-all" />
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium text-slate-300 mb-2 ml-1">Date of Birth</label>
+                            <div className="flex gap-4 mb-3">
+                                <div className="relative flex-[2]">
+                                    <select value={userData.birthMonth} onChange={(e) => setUserData({...userData, birthMonth: e.target.value})} className="w-full appearance-none bg-slate-900/50 border border-slate-700 rounded-xl px-4 py-3 text-white focus:ring-2 focus:ring-teal-500 focus:outline-none transition-all">
+                                        <option value="" disabled>Month</option>
+                                        {Array.from({ length: 12 }, (_, i) => (
+                                            <option key={i + 1} value={i + 1}>{new Date(0, i).toLocaleString('default', { month: 'long' })}</option>
+                                        ))}
+                                    </select>
+                                    <ChevronRight className="w-4 h-4 text-slate-500 absolute right-3 top-3.5 rotate-90 pointer-events-none" />
+                                </div>
+                                <div className="flex-1">
+                                    <input type="number" min="1" max="31" placeholder="Day" value={userData.birthDay} onChange={(e) => setUserData({...userData, birthDay: e.target.value})} className="w-full bg-slate-900/50 border border-slate-700 rounded-xl px-4 py-3 text-white focus:ring-2 focus:ring-teal-500 focus:outline-none transition-all text-center" />
+                                </div>
+                                <div className="flex-[1.5]">
+                                    <input type="number" min="1900" max="2025" placeholder="Year" value={userData.birthYear} onChange={(e) => setUserData({...userData, birthYear: e.target.value})} className="w-full bg-slate-900/50 border border-slate-700 rounded-xl px-4 py-3 text-white focus:ring-2 focus:ring-teal-500 focus:outline-none transition-all text-center" />
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-4">
+                                <div className="relative flex-1">
+                                    <input type="time" value={userData.birthTime} disabled={userData.isTimeUnknown} onChange={(e) => setUserData({...userData, birthTime: e.target.value})} className={`w-full bg-slate-900/50 border border-slate-700 rounded-xl px-4 py-3 text-white focus:ring-2 focus:ring-teal-500 focus:outline-none transition-all ${userData.isTimeUnknown ? 'opacity-50 cursor-not-allowed' : ''}`} />
+                                    {!userData.birthTime && !userData.isTimeUnknown && <span className="absolute left-4 top-3.5 text-slate-500 pointer-events-none bg-slate-900/50 px-1">Time of Birth</span>}
+                                </div>
+                                <label className="flex items-center gap-2 cursor-pointer text-sm text-slate-400 hover:text-white transition-colors">
+                                    <div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${userData.isTimeUnknown ? 'bg-teal-500 border-teal-500' : 'border-slate-600'}`}>
+                                        {userData.isTimeUnknown && <Check className="w-3.5 h-3.5 text-white" />}
+                                    </div>
+                                    <input type="checkbox" className="hidden" checked={userData.isTimeUnknown} onChange={(e) => setUserData({...userData, isTimeUnknown: e.target.checked})} />
+                                    Unknown Time
+                                </label>
+                            </div>
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium text-slate-300 mb-2 ml-1">Today's Focus</label>
+                            <div className="flex gap-2">
+                                {['General', 'Love', 'Career', 'Health'].map((f) => (
+                                    <button key={f} onClick={() => setUserData({...userData, focus: f})} className={`flex-1 py-2 text-sm rounded-lg transition-all border ${userData.focus === f ? 'bg-blue-600 border-blue-500 text-white shadow-lg shadow-blue-500/20' : 'bg-slate-900/30 border-slate-700 text-slate-400 hover:bg-slate-800'}`}>
+                                        {f}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                        <button onClick={handleReveal} disabled={!userData.name || !userData.birthMonth || !userData.birthDay} className="w-full mt-4 bg-gradient-to-r from-blue-500 to-emerald-500 hover:from-blue-400 hover:to-emerald-400 text-white font-semibold py-4 rounded-xl shadow-xl shadow-teal-900/20 transition-all transform active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+                            Reveal Forecast <ChevronRight className="w-5 h-5" />
+                        </button>
+                    </div>
+                </div>
+            );
+        }
+
+        function EmailPrompt({ userData, setUserData, onAction }) {
+            const [email, setEmail] = useState('');
+            return (
+                <div className="flex-1 flex flex-col justify-center animate-fadeIn max-w-md mx-auto">
+                    <div className="bg-slate-800/80 backdrop-blur-xl border border-teal-500/30 rounded-3xl p-8 shadow-2xl relative overflow-hidden">
+                        <div className="absolute -top-10 -right-10 w-40 h-40 bg-teal-500/20 rounded-full blur-3xl"></div>
+                        <div className="absolute -bottom-10 -left-10 w-40 h-40 bg-blue-500/20 rounded-full blur-3xl"></div>
+                        <div className="relative z-10 text-center">
+                            <div className="w-16 h-16 bg-slate-900 rounded-2xl flex items-center justify-center mx-auto mb-6 border border-slate-700 shadow-lg">
+                                <Sparkles className="w-8 h-8 text-yellow-400" />
+                            </div>
+                            <h2 className="text-2xl font-bold text-white mb-2">Unlock Your Stario Chart</h2>
+                            <p className="text-slate-300 text-sm mb-6 leading-relaxed">
+                                Get your comprehensive <strong>Tech & Tonic Stario Star Chart</strong> compiled based on your birth data. We'll send you deeper cosmic insights and marketing updates.
+                            </p>
+                            <div className="mb-4">
+                                <div className="relative">
+                                    <Mail className="absolute left-4 top-3.5 w-5 h-5 text-slate-500" />
+                                    <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Enter your email" className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-12 pr-4 py-3 text-white focus:ring-2 focus:ring-teal-500 focus:outline-none transition-all" />
+                                </div>
+                            </div>
+                            <button onClick={() => { setUserData({...userData, email: email}); onAction(true); }} disabled={!email.includes('@')} className="w-full bg-gradient-to-r from-teal-500 to-blue-500 hover:from-teal-400 hover:to-blue-400 text-white font-semibold py-3 rounded-xl shadow-lg transition-all transform active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed mb-3">
+                                Compile My Star Chart
+                            </button>
+                            <button onClick={() => onAction(false)} className="text-slate-500 text-xs hover:text-slate-300 transition-colors">
+                                No thanks, just show my forecast
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        function LoadingScreen({ sign }) {
+            return (
+                <div className="flex-1 flex flex-col items-center justify-center animate-pulse-slow">
+                    <div className="relative w-32 h-32 mb-8">
+                        <div className="absolute inset-0 border-t-4 border-blue-500 rounded-full animate-spin"></div>
+                        <div className="absolute inset-2 border-r-4 border-emerald-500 rounded-full animate-spin animation-delay-500"></div>
+                        <div className="absolute inset-0 flex items-center justify-center">
+                            <span className="text-4xl text-white">{getSignIcon(sign)}</span>
+                        </div>
+                    </div>
+                    <h2 className="text-2xl font-light text-slate-200">Aligning with {sign}...</h2>
+                    <p className="text-slate-500 mt-2 text-sm">Calculating planetary transits for this element</p>
+                </div>
+            );
+        }
+
+        function ResultsView({ userData, onReset }) {
+            const [activeTab, setActiveTab] = useState('Overview');
+            const [copied, setCopied] = useState(false);
+            const data = ZODIAC_DATA[userData.sign];
+            const tool = TOOLS_BY_ELEMENT[data.element];
+            const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+            const seed = (userData.name.length || 0) + (parseInt(userData.birthDay) || 0) + (parseInt(userData.birthMonth) || 0);
+            
+            const dailyQuote = useMemo(() => {
+                const tips = [
+                    "Trust the quiet knowing over the loud noise.",
+                    "Your rhythm is the right rhythm today.",
+                    "Silence is a complete sentence.",
+                    "Action without clarity is just noise.",
+                    "Protect your energy like a fortress."
+                ];
+                return tips[seed % tips.length];
+            }, [seed]);
+
+            const loreText = useMemo(() => getRandom(data.loreText, seed), [data.loreText, seed]);
+            const scienceText = useMemo(() => getRandom(data.scienceText, seed), [data.scienceText, seed]);
+
+            const getShareText = (platform) => {
+                const text = `Tech & Tonic Forecast: ${userData.sign}. Focus: "${dailyQuote}"`;
+                switch(platform) {
+                    case 'pinterest': return text + " #CosmicScience";
+                    case 'instagram': return `✨ Tech & Tonic Forecast ✨\nSign: ${userData.sign}\nFocus: "${dailyQuote}"\n\n#Astrology #TechAndTonic #${userData.sign}Season`;
+                    default: return text;
+                }
+            };
+
+            const handleCopy = (text) => {
+                navigator.clipboard.writeText(text);
+                setCopied(true);
+                setTimeout(() => setCopied(false), 2000);
+            };
+
+            return (
+                <div className="animate-slideUp pb-12">
+                    <div className="flex justify-between items-center mb-6">
+                        <div>
+                            <h2 className="text-slate-400 text-sm font-medium uppercase tracking-wider">{today}</h2>
+                            <h1 className="text-3xl font-bold text-white flex items-center gap-2">{userData.name}, {userData.sign}</h1>
+                            <p className="text-xs text-slate-500 mt-1 flex items-center gap-1">
+                                <Clock className="w-3 h-3" /> Born: {userData.birthMonth}/{userData.birthDay}/{userData.birthYear} • {userData.isTimeUnknown ? 'Universal Time' : userData.birthTime}
+                            </p>
+                        </div>
+                        <button onClick={onReset} className="p-2 rounded-full bg-white/5 hover:bg-white/10 transition-colors"><RefreshCw className="w-5 h-5 text-slate-400" /></button>
+                    </div>
+
+                    <div className="bg-gradient-to-r from-blue-900/30 to-teal-900/30 border border-teal-500/20 rounded-2xl p-4 mb-6 flex items-center gap-4">
+                        <div className="p-2 bg-teal-500/10 rounded-full"><Quote className="w-5 h-5 text-teal-400" /></div>
+                        <div>
+                            <p className="text-sm font-semibold text-teal-300 uppercase tracking-wider text-xs mb-1">Focus Tip</p>
+                            <p className="text-white italic font-medium">"{dailyQuote}"</p>
+                        </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2 mb-6 justify-end">
+                        <button onClick={() => window.open(`https://pinterest.com/pin/create/button/?description=${encodeURIComponent(getShareText('pinterest'))}`, '_blank')} className="p-2 bg-red-600/20 border border-red-500/20 rounded-lg text-red-400 hover:bg-red-600/30 transition-colors" title="Share to Pinterest"><span className="font-serif font-bold text-xs">P</span></button>
+                        <button onClick={() => window.open(`https://www.facebook.com/sharer/sharer.php?quote=${encodeURIComponent(getShareText('pinterest'))}&u=https://techandtonic.app`, '_blank')} className="p-2 bg-blue-600/20 border border-blue-500/20 rounded-lg text-blue-400 hover:bg-blue-600/30 transition-colors" title="Share to Facebook"><Facebook className="w-4 h-4" /></button>
+                        <button onClick={() => window.open(`https://bsky.app/intent/compose?text=${encodeURIComponent(getShareText('pinterest'))}`, '_blank')} className="p-2 bg-sky-500/20 border border-sky-400/20 rounded-lg text-sky-400 hover:bg-sky-500/30 transition-colors" title="Share to BlueSky"><CloudIcon size={16} /></button>
+                        <button onClick={() => handleCopy(getShareText('instagram'))} className="p-2 bg-pink-500/20 border border-pink-400/20 rounded-lg text-pink-400 hover:bg-pink-500/30 transition-colors" title="Copy for Instagram"><Instagram className="w-4 h-4" /></button>
+                        <div className="w-px bg-slate-700 mx-1"></div>
+                        <button onClick={() => handleCopy(getShareText('pinterest'))} className="flex items-center gap-2 px-3 py-1.5 bg-slate-800 rounded-lg border border-white/10 text-xs font-medium text-slate-300 hover:bg-slate-700 transition-colors">
+                            {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                            {copied ? 'Copied' : 'Copy'}
+                        </button>
+                    </div>
+
+                    <div className="bg-slate-800/40 backdrop-blur-xl border border-white/10 rounded-3xl overflow-hidden shadow-2xl mb-6">
+                        <div className="flex border-b border-white/5 overflow-x-auto">
+                            {['Overview', 'Love', 'Career', 'Health', userData.starChartUnlocked ? 'Stario Chart' : null].filter(Boolean).map((tab) => (
+                                <button key={tab} onClick={() => setActiveTab(tab)} className={`flex-1 py-4 px-4 text-sm font-medium transition-colors relative whitespace-nowrap ${activeTab === tab ? (tab === 'Stario Chart' ? 'text-teal-300' : 'text-white') : 'text-slate-500 hover:text-slate-300'}`}>
+                                    {tab}
+                                    {activeTab === tab && <div className={`absolute bottom-0 left-0 right-0 h-0.5 ${tab === 'Stario Chart' ? 'bg-gradient-to-r from-teal-400 to-yellow-400' : 'bg-gradient-to-r from-blue-500 to-emerald-500'}`}></div>}
+                                </button>
+                            ))}
+                        </div>
+                        <div className="p-6 md:p-8 min-h-[200px]">
+                            {activeTab === 'Stario Chart' 
+                                ? <StarioChartView userData={userData} data={data} sign={userData.sign} />
+                                : <CoreContent tab={activeTab} sign={userData.sign} focus={userData.focus} data={data} loreText={loreText} scienceText={scienceText} />
+                            }
+                        </div>
+                    </div>
+
+                    {activeTab !== 'Stario Chart' && (
+                        <>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+                                <div className="bg-emerald-900/20 border border-emerald-500/20 rounded-2xl p-5 backdrop-blur-sm">
+                                    <div className="flex items-center gap-2 mb-2 text-emerald-400 font-semibold"><Activity className="w-4 h-4" /> Yes for today</div>
+                                    <ul className="text-sm text-slate-300 space-y-1">
+                                        <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-emerald-500"></div> Deep focus</li>
+                                        <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-emerald-500"></div> Comfort routines</li>
+                                        <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-emerald-500"></div> Listening</li>
+                                    </ul>
+                                </div>
+                                <div className="bg-rose-900/20 border border-rose-500/20 rounded-2xl p-5 backdrop-blur-sm">
+                                    <div className="flex items-center gap-2 mb-2 text-rose-400 font-semibold"><Shield className="w-4 h-4" /> No for today</div>
+                                    <ul className="text-sm text-slate-300 space-y-1">
+                                        <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-rose-500"></div> Rushing decisions</li>
+                                        <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-rose-500"></div> Forced interaction</li>
+                                        <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-rose-500"></div> Self-comparison</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div className="mb-8">
+                                <h3 className="text-xl font-bold text-white mb-4 flex items-center gap-2"><Moon className="w-5 h-5 text-indigo-400" /> Celestial Lore & Science</h3>
+                                <div className="bg-gradient-to-br from-indigo-900/40 to-slate-900/40 border border-indigo-500/20 rounded-3xl p-6 md:p-8 relative overflow-hidden">
+                                    <div className="absolute top-0 right-0 p-8 opacity-10">{getElementIcon(data.element, "w-32 h-32 text-indigo-300")}</div>
+                                    <div className="relative z-10 space-y-6">
+                                        <div>
+                                            <div className="flex items-center gap-2 text-indigo-300 mb-1 text-sm font-semibold uppercase tracking-wider">The Archetype: {data.archetype}</div>
+                                            <h4 className="text-lg text-white font-medium mb-2">{data.myth}</h4>
+                                            <p className="text-slate-300 leading-relaxed text-sm md:text-base">{loreText}</p>
+                                        </div>
+                                        <div className="h-px bg-white/10"></div>
+                                        <div>
+                                            <div className="flex items-center gap-2 text-blue-300 mb-1 text-sm font-semibold uppercase tracking-wider"><Brain className="w-4 h-4" /> The Physiology: {data.bodyPart}</div>
+                                            <p className="text-slate-300 leading-relaxed text-sm md:text-base">{scienceText}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <h3 className="text-xl font-bold text-white mb-4 flex items-center gap-2"><Zap className="w-5 h-5 text-yellow-400" /> Practical Toolkit</h3>
+                                <div className="bg-slate-800/40 border border-white/10 rounded-3xl p-6">
+                                    <div className="flex flex-col md:flex-row gap-6">
+                                        <div className="flex-1">
+                                            <div className="flex items-center gap-2 text-yellow-500 font-semibold mb-3">{getElementIcon(data.element, "w-4 h-4")} Somatic: {tool.name}</div>
+                                            <div className="bg-slate-900/50 rounded-xl p-4 border border-white/5">
+                                                <p className="text-white font-medium mb-2">Protocol:</p>
+                                                <p className="text-slate-400 text-sm mb-3">{tool.description}</p>
+                                                <div className="text-xs text-slate-500 italic"><span className="font-bold text-slate-400">Why:</span> {tool.science}</div>
+                                            </div>
+                                        </div>
+                                        <div className="flex-1">
+                                            <div className="flex items-center gap-2 text-purple-400 font-semibold mb-3"><Activity className="w-4 h-4" /> Decision Filter</div>
+                                            <div className="bg-slate-900/50 rounded-xl p-4 border border-white/5 h-full">
+                                                <p className="text-sm text-slate-300 mb-4">"Does this require me to rush or skip steps?"</p>
+                                                <div className="flex gap-2">
+                                                    <div className="flex-1 bg-emerald-900/30 p-2 rounded text-center border border-emerald-500/10"><span className="block text-emerald-400 font-bold text-xs">NO</span><span className="text-[10px] text-emerald-200">Proceed</span></div>
+                                                    <div className="flex-1 bg-rose-900/30 p-2 rounded text-center border border-rose-500/10"><span className="block text-rose-400 font-bold text-xs">YES</span><span className="text-[10px] text-rose-200">Decline</span></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </>
+                    )}
+                    <div className="mt-8 text-center"><p className="text-slate-500 text-sm italic">"{dailyQuote}"</p></div>
+                </div>
+            );
+        }
+
+        function StarioChartView({ userData, data, sign }) {
+            return (
+                <div className="animate-fadeIn text-center">
+                    <div className="mb-6 relative h-64 w-64 mx-auto">
+                        <div className="absolute inset-0 rounded-full border border-slate-600 opacity-50"></div>
+                        <div className="absolute inset-4 rounded-full border border-slate-700 opacity-50"></div>
+                        <div className="absolute inset-12 rounded-full border border-slate-800 opacity-50"></div>
+                        <div className="absolute top-4 left-1/2 -translate-x-1/2 flex flex-col items-center"><Sun className="w-6 h-6 text-yellow-400" /><span className="text-[10px] text-yellow-200 mt-1">{sign} Sun</span></div>
+                        <div className="absolute bottom-10 right-10 flex flex-col items-center"><Moon className="w-5 h-5 text-slate-300" /><span className="text-[10px] text-slate-400 mt-1">Moon</span></div>
+                        <div className="absolute left-0 top-1/2 -translate-y-1/2 -ml-2"><div className="bg-teal-500 text-slate-900 text-[10px] font-bold px-1 rounded">ASC</div></div>
+                        <svg className="absolute inset-0 w-full h-full pointer-events-none"><line x1="50%" y1="50%" x2="50%" y2="10%" stroke="rgba(255,255,255,0.1)" strokeDasharray="4" /><line x1="50%" y1="50%" x2="80%" y2="80%" stroke="rgba(255,255,255,0.1)" strokeDasharray="4" /></svg>
+                    </div>
+                    <h3 className="text-xl font-bold text-white mb-1">Tech & Tonic Stario Chart</h3>
+                    <p className="text-xs text-slate-400 mb-4">Generated for {userData.name} • {userData.birthYear}</p>
+                    <div className="grid grid-cols-2 gap-3 text-left mb-4">
+                        <div className="bg-slate-900 p-3 rounded-lg border border-teal-500/20"><p className="text-teal-400 text-xs font-bold uppercase">Sun Sign</p><p className="text-white text-sm">{sign}</p></div>
+                        <div className="bg-slate-900 p-3 rounded-lg border border-teal-500/20"><p className="text-teal-400 text-xs font-bold uppercase">Chart Ruler</p><p className="text-white text-sm">{data.ruler}</p></div>
+                    </div>
+                    <p className="mt-6 text-xs text-slate-500 italic">Check your email ({userData.email}) for the high-resolution PDF version of this chart.</p>
+                </div>
+            );
+        }
+
+        function CoreContent({ tab, sign, focus, data, loreText, scienceText }) {
+            if (tab === 'Overview') return (<div className="animate-fadeIn"><p className="text-slate-200 text-lg leading-relaxed mb-4">Today, the Moon's energy amplifies your natural {sign === 'Taurus' || sign === 'Virgo' || sign === 'Capricorn' ? 'stability' : 'drive'}. The central theme is <strong>"Quiet Mastery."</strong></p><p className="text-slate-400 leading-relaxed">The alignment today speaks to your core nature. {loreText}</p></div>);
+            if (tab === 'Love') return (<div className="animate-fadeIn"><div className="flex items-start gap-4 mb-4"><div className="p-3 rounded-full bg-pink-500/10"><Heart className="w-6 h-6 text-pink-400" /></div><div><h3 className="text-white font-semibold mb-1">Authentic Connection</h3><p className="text-slate-300 text-sm leading-relaxed">In matters of the heart, {data.element} energy dominates. Connection requires vulnerability today.</p></div></div><div className="bg-pink-900/10 rounded-lg p-4 border border-pink-500/10"><p className="text-pink-200 text-sm italic">"If you are single, you might be drawn to someone who is the complete opposite of your usual 'type'."</p></div></div>);
+            if (tab === 'Career') return (<div className="animate-fadeIn"><div className="flex items-start gap-4 mb-4"><div className="p-3 rounded-full bg-blue-500/10"><Briefcase className="w-6 h-6 text-blue-400" /></div><div><h3 className="text-white font-semibold mb-1">Deep Work Mode</h3><p className="text-slate-300 text-sm leading-relaxed">Professional focus is high. The {data.ruler} transit suggests deep work is favored over meetings.</p></div></div><div className="bg-blue-900/10 rounded-lg p-4 border border-blue-500/10"><p className="text-blue-200 text-sm italic">"Avoid reacting to sudden urgencies from colleagues; stick to your schedule."</p></div></div>);
+            if (tab === 'Health') return (<div className="animate-fadeIn"><div className="flex items-start gap-4 mb-4"><div className="p-3 rounded-full bg-emerald-500/10"><Activity className="w-6 h-6 text-emerald-400" /></div><div><h3 className="text-white font-semibold mb-1">System Reset</h3><p className="text-slate-300 text-sm leading-relaxed">Pay attention to your {data.bodyPart}. {scienceText}</p></div></div><div className="bg-emerald-900/10 rounded-lg p-4 border border-emerald-500/10"><p className="text-emerald-200 text-sm italic">"This isn't laziness; it's a request for restoration."</p></div></div>);
+            return null;
+        }
+
+        // --- Main App Logic ---
+        function App() {
+            const [step, setStep] = useState('onboarding');
+            const [userData, setUserData] = useState({ name: '', sign: 'Taurus', focus: 'General', birthMonth: '', birthDay: '', birthYear: '', birthTime: '', isTimeUnknown: false, email: '', starChartUnlocked: false });
+
+            const handleGenerate = () => {
+                setStep('loading');
+                setTimeout(() => setStep('emailPrompt'), 2000);
+            };
+
+            const handleEmailAction = (emailGiven) => {
+                setUserData(prev => ({ ...prev, starChartUnlocked: emailGiven }));
+                setStep('results');
+            };
+
+            return (
+                <div className="relative z-10 container mx-auto px-4 py-8 max-w-md md:max-w-2xl min-h-screen flex flex-col">
+                    {step === 'onboarding' && <Onboarding userData={userData} setUserData={setUserData} onGenerate={handleGenerate} />}
+                    {step === 'loading' && <LoadingScreen sign={userData.sign} />}
+                    {step === 'emailPrompt' && <EmailPrompt userData={userData} setUserData={setUserData} onAction={handleEmailAction} />}
+                    {step === 'results' && <ResultsView userData={userData} onReset={() => setStep('onboarding')} />}
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+    
+    <!-- Ambient Background Blobs -->
+    <div class="fixed inset-0 z-0 opacity-30 pointer-events-none">
+        <div class="absolute top-0 left-0 w-96 h-96 bg-blue-600 rounded-full blur-3xl animate-blob"></div>
+        <div class="absolute top-0 right-0 w-96 h-96 bg-emerald-600 rounded-full blur-3xl animate-blob animation-delay-2000"></div>
+        <div class="absolute -bottom-32 left-20 w-96 h-96 bg-cyan-600 rounded-full blur-3xl animate-blob animation-delay-4000"></div>
+    </div>
+</body>
+</html>
